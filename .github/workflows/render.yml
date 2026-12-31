@@ -1,0 +1,94 @@
+name: Renderizar e publicar
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "public/**"
+      - "requirements.txt"
+      - ".github/workflows/render.yml"
+  workflow_dispatch:
+    inputs:
+      qualidade:
+        description: Qualidade do render
+        type: choice
+        options: [previa, padrao, alta]
+        default: padrao
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  QUALIDADE: ${{ inputs.qualidade || 'padrao' }}
+
+jobs:
+  render:
+    name: Frames (parte ${{ matrix.parte }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20 partes x 12 frames = 240 frames
+        parte: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Bibliotecas do sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libsm6 libxi6 libxkbcommon0 libxrender1 libxfixes3 libxxf86vm1
+      - run: pip install -r requirements.txt
+      - name: Renderizar
+        run: |
+          inicio=$(( ${{ matrix.parte }} * 12 + 1 ))
+          python scripts/render.py --qualidade "$QUALIDADE" --inicio $inicio --fim $(( inicio + 11 ))
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frames-${{ matrix.parte }}
+          path: frames/*.png
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+
+  montar:
+    name: Montar vídeo
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: frames-*
+          path: frames
+          merge-multiple: true
+      - name: Instalar ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: ./scripts/montar_video.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+
+  publicar:
+    name: Publicar no GitHub Pages
+    needs: montar
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

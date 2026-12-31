@@ -1,0 +1,7 @@
+__pycache__/
+frames/
+src/outputs/
+public/video/
+public/info.json
+*.blend
+*.blend1

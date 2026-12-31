@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Última Lanterna</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; padding: 1.5rem;
+         background: #070d18; color: #dfe7f5; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+  main { width: min(960px, 92vw); }
+  h1 { font: 400 clamp(1.8rem, 5vw, 3rem)/1.2 Georgia, serif; color: #ffd59a; margin: 0 0 1rem; }
+  video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; }
+  a { color: #ffd59a; }
+  small { display: block; color: #8fa0bd; margin-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A Última Lanterna</h1>
+  <video controls autoplay muted loop playsinline poster="video/poster.jpg">
+    <source src="video/ultima_lanterna.mp4" type="video/mp4">
+  </video>
+  <p><a href="video/ultima_lanterna.mp4" download>Baixar o vídeo (MP4)</a></p>
+  <small id="info">Animação de 10 s renderizada com Blender no GitHub Actions.</small>
+  <small>Modelo da lanterna: Khronos glTF Sample Assets (CC0).</small>
+</main>
+<script>
+  fetch("info.json", { cache: "no-store" })
+    .then(r => r.ok ? r.json() : Promise.reject())
+    .then(i => {
+      const quando = new Date(i.data).toLocaleString("pt-BR");
+      document.getElementById("info").textContent =
+        `Renderizado em ${quando} · qualidade ${i.qualidade} · commit ${i.commit.slice(0, 7)}`;
+    })
+    .catch(() => {});
+</script>
+</body>
+</html>
